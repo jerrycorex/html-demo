@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#161426">
+<meta name="description" content="An interactive gradient studio. Adjust two colors, rotate the blend, and copy the CSS.">
+<title>Chroma Lab — Gradient Studio</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--ink:#f4f1ff;--muted:#bbb5d3;--line:#413955;--panel:#1c192b;--accent:#d4c0ff}
+body{margin:0;min-height:100vh;background:#161426 radial-gradient(ellipse at 20% 0%,#34274c 0%,transparent 55%) fixed;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:73rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
+.mast{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-bottom:clamp(2rem,6vw,5rem)}
+.brand{font-weight:850;letter-spacing:-.03em;display:flex;gap:.7rem;align-items:center}
+.mark{width:1rem;height:1rem;transform:rotate(45deg);border-radius:.23rem;background:linear-gradient(135deg,#ccb3ff,#ffabc7)}
+.kicker,.edition{font:650 .72rem/1.4 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{margin:.28rem 0;font-size:clamp(2.6rem,8vw,6rem);line-height:1;letter-spacing:-.075em}
+.intro{margin:0 0 1.8rem;color:var(--muted);max-width:35rem}
+.studio{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(18rem,1fr);gap:1rem}
+.swatch{position:relative;display:grid;align-content:end;min-height:27rem;padding:1.2rem;border-radius:1.5rem;border:1px solid #ffffff38;background:linear-gradient(130deg,#42298c,#fa627f)}
+.swatch span{justify-self:start;padding:.48rem .82rem;border-radius:2rem;background:#171323;color:#fff;font:700 .73rem ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+.panel{min-width:0;padding:1.25rem;border:1px solid var(--line);border-radius:1.5rem;background:var(--panel)}
+h2{margin:0 0 .9rem;font-size:1.27rem;letter-spacing:-.025em}
+.stops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.color{display:grid;gap:.35rem;padding:.6rem;border:1px solid var(--line);border-radius:.8rem;font-size:.83rem;color:var(--muted)}
+input[type=color]{display:block;width:100%;height:2.5rem;border:0;padding:0;background:transparent;cursor:pointer}
+label[for=angle]{display:flex;justify-content:space-between;gap:.5rem;margin-top:1rem;color:var(--muted);font-size:.87rem}
+input[type=range]{display:block;width:100%;margin:.6rem 0 1rem;accent-color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:1rem}
+button{border:1px solid var(--line);border-radius:.7rem;background:#292238;color:var(--ink);padding:.6rem .8rem;font:650 .84rem system-ui,sans-serif;cursor:pointer}
+button:hover{border-color:var(--accent)} button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #e1ceff;outline-offset:3px}
+textarea{width:100%;display:block;resize:vertical;font:.78rem/1.55 ui-monospace,monospace;border:1px solid var(--line);border-radius:.7rem;background:#13101f;color:#e4d8ff;padding:.62rem}
+.actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}
+.primary{background:var(--accent);border-color:var(--accent);color:#211531}
+.status{font-size:.8rem;color:var(--accent);min-height:1.2rem;margin:.55rem 0 0}
+footer{margin-top:1.3rem;color:var(--muted);font-size:.78rem}
+@media(max-width:720px){.studio{grid-template-columns:minmax(0,1fr)}.swatch{min-height:clamp(12rem,58vw,22rem)}}
+</style>
+</head>
+<body>
+<main>
+<header class="mast"><span class="brand"><span class="mark" aria-hidden="true"></span> Chroma Lab</span><span class="edition">Studio 01</span></header>
+<p class="kicker">An interactive color playground</p>
+<h1>Blend something.</h1>
+<p class="intro">Pick two colors, spin the gradient, and take the CSS with you.</p>
+<div class="studio">
+<section id="preview" class="swatch" aria-label="Live gradient preview"><span aria-hidden="true">Live preview</span></section>
+<section class="panel" aria-labelledby="controls">
+<h2 id="controls">Make it yours</h2>
+<div class="stops">
+<label class="color">First color<input id="first" type="color" value="#42298c"><span id="firstHex">#42298C</span></label>
+<label class="color">Second color<input id="second" type="color" value="#fa627f"><span id="secondHex">#FA627F</span></label>
+</div>
+<label for="angle">Angle <output id="degrees" for="angle">130°</output></label>
+<input id="angle" type="range" min="0" max="360" value="130">
+<div class="presets" role="group" aria-label="Color presets">
+<button type="button" data-preset="0" aria-pressed="true">Bloom</button>
+<button type="button" data-preset="1" aria-pressed="false">Tide</button>
+<button type="button" data-preset="2" aria-pressed="false">Ember</button>
+</div>
+<textarea id="css" rows="2" readonly aria-label="Generated CSS">background: linear-gradient(130deg, #42298c, #fa627f);</textarea>
+<div class="actions"><button class="primary" type="button" id="copy">Copy CSS</button><button type="button" id="shuffle">Surprise me</button></div>
+<p class="status" id="status" role="status"></p>
+</section>
+</div>
+<footer>Built with a single HTML file. No libraries, tracking, or sign-in.</footer>
+</main>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const first = get('first'), second = get('second'), angle = get('angle'), css = get('css'), status = get('status');
+const presets = [['#42298c','#fa627f',130],['#15316d','#35dfbb',145],['#f9ab4a','#9e305f',35]];
+const presetButtons = [...document.querySelectorAll('[data-preset]')];
+function render() {
+  const gradient = 'linear-gradient(' + angle.value + 'deg, ' + first.value + ', ' + second.value + ')';
+  get('preview').style.backgroundImage = gradient;
+  get('degrees').value = angle.value + '°';
+  get('firstHex').textContent = first.value.toUpperCase();
+  get('secondHex').textContent = second.value.toUpperCase();
+  css.value = 'background: ' + gradient + ';';
+  status.textContent = '';
+  presetButtons.forEach((button,i) => {
+    const [a,b,d] = presets[i];
+    button.setAttribute('aria-pressed', String(a === first.value && b === second.value && d === Number(angle.value)));
+  });
+}
+function apply(a,b,d) { first.value = a; second.value = b; angle.value = d; render(); }
+[first,second,angle].forEach(input => input.addEventListener('input',render));
+presetButtons.forEach(button => button.addEventListener('click',() => apply(...presets[Number(button.dataset.preset)])));
+get('shuffle').addEventListener('click',() => {
+  const color = () => '#' + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6,'0');
+  apply(color(),color(),Math.floor(Math.random() * 360));
+  status.textContent = 'New gradient generated.';
+});
+get('copy').addEventListener('click',async () => {
+  const value = css.value;
+  try {
+    await navigator.clipboard.writeText(value);
+    status.textContent = 'CSS copied.';
+  } catch {
+    css.focus(); css.select();
+    status.textContent = 'CSS selected. Use your device’s copy command.';
+  }
+});
+render();
+</script>
+</body>
+</html>
